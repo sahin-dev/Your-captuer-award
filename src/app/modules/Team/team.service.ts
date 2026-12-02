@@ -439,13 +439,12 @@ const isTeamExist = async (teamId: string) => {
 // Removes a team and unlinks everything that pointed at it. Runs inside the
 // caller's transaction so account deletion can purge an emptied team atomically.
 export const purgeTeamRecords = async (tx: PrismaTx, teamId: string) => {
-  const [teamMembers, teamMatches] = await Promise.all([
-    tx.teamMember.findMany({ where: { teamId }, select: { id: true } }),
-    tx.teamMatch.findMany({
-      where: { OR: [{ team1Id: teamId }, { team2Id: teamId }] },
-      select: { id: true },
-    }),
-  ]);
+  // Sequential: a MongoDB transaction session can't run operations in parallel.
+  const teamMembers = await tx.teamMember.findMany({ where: { teamId }, select: { id: true } });
+  const teamMatches = await tx.teamMatch.findMany({
+    where: { OR: [{ team1Id: teamId }, { team2Id: teamId }] },
+    select: { id: true },
+  });
   const teamMemberIds = teamMembers.map((member) => member.id);
   const teamMatchIds = teamMatches.map((match) => match.id);
 
@@ -498,6 +497,7 @@ export const purgeTeamRecords = async (tx: PrismaTx, teamId: string) => {
     });
   }
 
+  await tx.teamMatchQueue.deleteMany({ where: { teamId } });
   await tx.teamInvitation.deleteMany({ where: { teamId } });
   await tx.teamJoinRequest.deleteMany({ where: { teamId } });
   await tx.room.deleteMany({ where: { teamId } });
@@ -527,8 +527,16 @@ export const deleteTeam = async (userId: string, teamId: string) => {
   }
 
   const teamMembers = await prisma.teamMember.findMany({ where: { teamId }, select: { memberId: true } });
-  await prisma.$transaction((tx) => purgeTeamRecords(tx, teamId));
-  await invalidateTeamMembershipReadModels(teamMembers.map((member) => member.memberId));
+  // Many sequential writes against MongoDB; the default 5s limit is too tight.
+  await prisma.$transaction((tx) => purgeTeamRecords(tx, teamId), {
+    maxWait: 10000,
+    timeout: 30000,
+  });
+  try {
+    await invalidateTeamMembershipReadModels(teamMembers.map((member) => member.memberId));
+  } catch (error) {
+    console.error("Team deleted but cache invalidation failed", error);
+  }
 
   return { message: "Team deleted successfully" };
 };
