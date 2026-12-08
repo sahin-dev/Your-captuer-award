@@ -113,6 +113,18 @@ const getContestParticipants = respondWith(
     req => contestService.getContestParticipants(req.params.contestId, req.query.search)
 )
 
+// Admin vote audit: voters or entries with their vote counts.
+const getContestVoteSummary = respondWith(
+    "contest vote summary fetched successfully",
+    req => contestService.getContestVoteSummary(req.params.contestId, req.query.groupBy, req.query)
+)
+
+// Admin vote audit: individual votes, filtered by voterId and/or contestPhotoId.
+const getContestVotes = respondWith(
+    "contest votes fetched successfully",
+    req => contestService.getContestVotes(req.params.contestId, req.query)
+)
+
 const promotePhoto = respondWith(
     "photo promoted successfully",
     req => contestService.promoteContestPhoto(req.body.contestId, req.body.photoId, req.user.id)
@@ -204,6 +216,8 @@ export const contestController = {
     deleteContestPhoto,
     adminDeleteContestPhoto,
     getContestParticipants,
+    getContestVoteSummary,
+    getContestVotes,
     getContestPhotosSortedByVote,
     getContestPhotographers,
     getContestRanking,

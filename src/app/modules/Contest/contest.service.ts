@@ -5,6 +5,7 @@ import { getContestUploadFiles } from "./contestPhotoInput";
 import { contestEntryService } from "./entry/contestEntry.service";
 import { exposureService } from "./exposure/exposure.service";
 import { contestModerationService } from "./moderation/contestModeration.service";
+import { contestVoteAuditService } from "./moderation/contestVoteAudit.service";
 import { contestLeaderboardService } from "./read/contestLeaderboard.service";
 import { contestQueryService } from "./read/contestQuery.service";
 import { getParticipantLevelData } from "./read/participantLevel";
@@ -18,7 +19,7 @@ import { recurringMaterializer } from "./recurring/recurringMaterializer";
 //   entry/       join a contest, submit and withdraw photos
 //   actions/     paid actions: promote, trade, charge
 //   exposure/    the exposure meter
-//   moderation/  admin photo removal, participants
+//   moderation/  admin photo removal, participants, vote audit
 //   read/        lists, details, voting feed, leaderboards
 //   presenters/  the shapes sent to clients
 export const contestService = {
@@ -28,6 +29,7 @@ export const contestService = {
     ...contestPhotoActions,
     ...exposureService,
     ...contestModerationService,
+    ...contestVoteAuditService,
     ...contestQueryService,
     ...contestLeaderboardService,
     ...votingFeedService,

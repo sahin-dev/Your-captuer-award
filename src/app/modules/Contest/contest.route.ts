@@ -56,6 +56,8 @@ router.get("/:contestId/ranking", publicRankingLimit, contestController.getConte
 router.delete("/:contestId/photos/:photoId", auth(), contestController.deleteContestPhoto)
 router.delete("/photos/:photoId/admin", auth(UserRole.ADMIN), contestController.adminDeleteContestPhoto)
 router.get("/:contestId/participants", auth(UserRole.ADMIN), contestController.getContestParticipants)
+router.get("/:contestId/votes/summary", auth(UserRole.ADMIN), contestController.getContestVoteSummary)
+router.get("/:contestId/votes", auth(UserRole.ADMIN), contestController.getContestVotes)
 
 router.post("/:contestId/upload", auth(), fileUploader.contestPhotos, contestController.uploadPhoto)
 router.route("/:contestId")
