@@ -2,6 +2,7 @@ import catchAsync from "../../../shared/catchAsync";
 import { Request, Response } from 'express'
 import { userService } from "./user.service";
 import { accountDeletionService } from "./accountDeletion.service";
+import { userExportService } from "./userExport.service";
 import sendResponse from "../../../shared/ApiResponse";
 import httpstatus from 'http-status'
 import ApiError from "../../../errors/ApiError";
@@ -19,6 +20,17 @@ const getUsers = catchAsync(async (req: Request, res: Response) => {
         message: "users fetched successfully",
         data: users.data,
         meta: users.meta
+    })
+})
+
+// Admin: users registered in a date range, with only the requested fields.
+const exportUsers = catchAsync(async (req: Request, res: Response) => {
+    const result = await userExportService.exportUsers(req.query)
+    sendResponse(res, {
+        success: true,
+        statusCode: httpStatus.OK,
+        message: "users exported successfully",
+        data: result
     })
 })
 
@@ -223,6 +235,7 @@ const deleteAccount = catchAsync(async (req: Request, res: Response) => {
 export const userController = {
 
     getUsers,
+    exportUsers,
     uploadAvatar,
     forgetPassword,
     verifyOtp,

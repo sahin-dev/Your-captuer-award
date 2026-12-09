@@ -16,6 +16,8 @@ const router = Router()
 
 
 router.get("/", auth(UserRole.ADMIN), userController.getUsers)
+// Kept above "/:userId" so "export" is not read as a user id.
+router.get("/export", auth(UserRole.ADMIN), userController.exportUsers)
 router.put("/",auth(),validateRequest(userSchema.updateUserSchema), fileUploader.filesystemUploadAvatar, userController.updateUserProfile)
 router.patch("/avatar",auth(), fileUploader.filesystemUploadAvatar, userController.uploadAvatar)
 router.patch("/cover", auth(),fileUploader.filesystemUploadCover, userController.uploadCover )

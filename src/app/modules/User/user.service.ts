@@ -17,6 +17,7 @@ import logger from "../../../shared/logger"
 import { userCache } from "./user.cache"
 import { authCache } from "../Auth/auth.cache"
 import { profileCache } from "../Profile/profile.cache"
+import { buildUserListWhere } from "./userFilters"
 
 const invalidateUserReadModels = async (userId:string) => {
     await Promise.all([
@@ -57,28 +58,7 @@ const getUsers = async (filters:{page?:string, limit?:string, search?:string, st
     const limit = filters.limit ? Number(filters.limit) : 20
     const skip = (page - 1) * limit
 
-    const where: Record<string, unknown> = {}
-
-    if(filters.search){
-        where.OR = [
-            {fullName:{contains:filters.search, mode:'insensitive'}},
-            {email:{contains:filters.search, mode:'insensitive'}},
-            {username:{contains:filters.search, mode:'insensitive'}}
-        ]
-    }
-
-    if(filters.role){
-        where.role = filters.role as UserRole
-    }
-
-    if(filters.status === 'blocked'){
-        where.isBlocked = true
-    }else if(filters.status === 'active'){
-        where.isBlocked = false
-        where.isDeleted = false
-    }else if(filters.status === 'deleted'){
-        where.isDeleted = true
-    }
+    const where = buildUserListWhere(filters)
 
     const [users, totalUsers] = await Promise.all([
         prisma.user.findMany({where, omit:{password:true, createdAt:true, updatedAt:true,accessToken:true}, take:limit, skip}),
