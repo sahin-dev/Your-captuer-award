@@ -15,7 +15,7 @@ const toVotablePhoto = (contestPhotoId: string, photo: LibraryPhoto, voteCount: 
 
 // A photo as its owner sees it. The repeated vote fields are aliases that older
 // clients read, so all of them must stay until those clients are retired.
-const toOwnerPhoto = <T extends { createdAt: Date; updatedAt: Date; promoted: boolean }>(
+const toOwnerPhoto = <T extends { stintStartedAt: Date | null }>(
   slot: T,
   photo: LibraryPhoto,
   voteCount: number,
@@ -29,7 +29,9 @@ const toOwnerPhoto = <T extends { createdAt: Date; updatedAt: Date; promoted: bo
   votes: totalVotes,
   vote_count: voteCount,
   total_votes: totalVotes,
-  traded: slot.updatedAt.getTime() > slot.createdAt.getTime() && !slot.promoted,
+  // Only a trade sets stintStartedAt. updatedAt also moves on promotion,
+  // promotion expiry and ranking, so it can't tell us this.
+  traded: slot.stintStartedAt != null,
 });
 
 export const contestPhotoPresenter = {
