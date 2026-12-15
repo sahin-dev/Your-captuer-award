@@ -14,6 +14,7 @@ import { UserRole } from "../../../prismaClient"
 import { getCountryFromIp } from "../../../helpers/geoLocation"
 import { userCache } from "../User/user.cache"
 import { authCache } from "./auth.cache"
+import { newUserLevelData } from "../Level/level.config"
 
 
 
@@ -46,7 +47,8 @@ export const handleRegister = async (body:UserRegistrationData, ip?: string | nu
             password:hashedPassword,
             phone:body.phone,
             dateOfBirth:body.dateOfBirth,
-            country
+            country,
+            ...newUserLevelData()
         }})
         
 

@@ -20,28 +20,30 @@ export type LevelRule = {
 
 export const LEVEL_RULES: LevelRule[] = [
     {
+        // Every account starts here: it has no requirements, and new accounts
+        // are created at this level (see newUserLevelData).
         order: 1,
         levelName: LevelName.APPRENTICE,
-        votePower: 2,
-        receivedVotes: 2500,
-        promotedVotes: 100,
-        badges: [{ categories: [prizeTypes.AMATEUR], required: 5 }],
+        votePower: 1,
+        receivedVotes: 0,
+        promotedVotes: 0,
+        badges: [],
     },
     {
         order: 2,
         levelName: LevelName.STUDENT,
         votePower: 4,
-        receivedVotes: 5000,
-        promotedVotes: 250,
-        badges: [{ categories: [prizeTypes.TALENTED], required: 5 }],
+        receivedVotes: 500,
+        promotedVotes: 25,
+        badges: [],
     },
     {
         order: 3,
         levelName: LevelName.TRAINED,
         votePower: 6,
-        receivedVotes: 7500,
-        promotedVotes: 500,
-        badges: [{ categories: [prizeTypes.SUPREME], required: 10 }],
+        receivedVotes: 1000,
+        promotedVotes: 75,
+        badges: [],
     },
     {
         order: 4,
@@ -118,6 +120,21 @@ export const LEVEL_RULES: LevelRule[] = [
     },
 ];
 
+// The level a new account is created with, and its voting power.
+export const STARTING_LEVEL = LEVEL_RULES[0];
+export const newUserLevelData = () => ({
+    currentLevel: STARTING_LEVEL.order,
+    voting_power: STARTING_LEVEL.votePower,
+});
+
+// Badge categories counted for a user's level progress. AMATEUR, TALENTED and
+// SUPREME no longer gate a level but are still counted, so the badge totals
+// the progress endpoint returns keep the same keys.
 export const LEVEL_BADGE_TYPES = Array.from(
-    new Set(LEVEL_RULES.flatMap(rule => rule.badges.flatMap(badge => badge.categories)))
+    new Set<PrizeType>([
+        prizeTypes.AMATEUR,
+        prizeTypes.TALENTED,
+        prizeTypes.SUPREME,
+        ...LEVEL_RULES.flatMap(rule => rule.badges.flatMap(badge => badge.categories)),
+    ])
 );

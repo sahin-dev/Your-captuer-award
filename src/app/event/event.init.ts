@@ -5,7 +5,7 @@ export function registerListeners (){
     require('./listeners/logger.event')
     require ('./listeners/notification.event')
     require('./listeners/contest.event')
-    // No level listener: a new user starts with no level (currentLevel -1,
-    // voting_power 1 - the schema defaults) and earns APPRENTICE and above
+    // No level listener: a new account is created at APPRENTICE
+    // (newUserLevelData in Level/level.config) and earns STUDENT and above
     // through levelService.evaluateAndUpdateUserLevel.
 }

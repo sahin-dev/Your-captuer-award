@@ -179,6 +179,10 @@ const isRuleSatisfied = (
   );
 };
 
+// A requirement of 0 (Apprentice) is always complete.
+const progressPercentage = (current: number, required: number) =>
+  required > 0 ? Math.min(100, Math.floor((current * 100) / required)) : 100;
+
 const buildLevelProgress = (
   rule: LevelRule,
   stats: {
@@ -192,20 +196,14 @@ const buildLevelProgress = (
       type: "received_votes",
       required: rule.receivedVotes,
       current: stats.receivedVotes,
-      percentage: Math.min(
-        100,
-        Math.floor((stats.receivedVotes * 100) / rule.receivedVotes),
-      ),
+      percentage: progressPercentage(stats.receivedVotes, rule.receivedVotes),
       satisfied: stats.receivedVotes >= rule.receivedVotes,
     },
     {
       type: "promoted_votes",
       required: rule.promotedVotes,
       current: stats.promotedVotes,
-      percentage: Math.min(
-        100,
-        Math.floor((stats.promotedVotes * 100) / rule.promotedVotes),
-      ),
+      percentage: progressPercentage(stats.promotedVotes, rule.promotedVotes),
       satisfied: stats.promotedVotes >= rule.promotedVotes,
     },
     ...rule.badges.map((badge) => {
@@ -215,7 +213,7 @@ const buildLevelProgress = (
         badges: badge.displayAs ?? badge.categories,
         required: badge.required,
         current,
-        percentage: Math.min(100, Math.floor((current * 100) / badge.required)),
+        percentage: progressPercentage(current, badge.required),
         satisfied: current >= badge.required,
       };
     }),
@@ -301,7 +299,11 @@ const persistUserLevel = async (
   return { ...unchanged, leveledUp: targetOrder > previousOrder };
 };
 
-const evaluateAndUpdateUserLevel = async (userId: string) => {
+// notify: false skips the level-up notification (used by one-off scripts).
+const evaluateAndUpdateUserLevel = async (
+  userId: string,
+  options: { notify?: boolean } = {},
+) => {
   const voteStats = await getReceivedVoteStats(userId);
   const badgeCounts = await getBadgeCounts(userId);
   const stats = { ...voteStats, badgeCounts };
@@ -312,7 +314,7 @@ const evaluateAndUpdateUserLevel = async (userId: string) => {
   );
   const levels = LEVEL_RULES.map((rule) => buildLevelProgress(rule, stats));
 
-  if (leveledUp) {
+  if (leveledUp && options.notify !== false) {
     await notificationOrchestrator.notifyLevelUp(
       userId,
       userId,

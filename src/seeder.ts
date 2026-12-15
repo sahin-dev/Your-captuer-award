@@ -378,7 +378,9 @@ class DatabaseSeeder {
             await this.createVote(providerId, contestId, organicPhotoId, VoteType.Organic, organicPower)
         }
 
-        await this.createVote(providerId, contestId, promotedPhotoId, VoteType.Promoted, promotedPower)
+        if(promotedPower > 0){
+            await this.createVote(providerId, contestId, promotedPhotoId, VoteType.Promoted, promotedPower)
+        }
     }
 
     private achievementKindForCategory(category:PrizeType){

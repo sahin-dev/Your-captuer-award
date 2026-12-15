@@ -8,6 +8,7 @@ import logger from "../../shared/logger";
 import { userCache } from "../modules/User/user.cache";
 import { authCache } from "../modules/Auth/auth.cache";
 import { profileCache } from "../modules/Profile/profile.cache";
+import { newUserLevelData } from "../modules/Level/level.config";
 
 const facebookConfig:StrategyOptions = {
     clientID:config.facebook.client_id as string, 
@@ -83,7 +84,8 @@ const facebookCallback = async (accessToken:any, refreshToken:any, profile:Profi
                         socialProvider:userData.socialProvider, 
                         socialId:userData.socialId,
                         avatar:userData.avatar,
-                        isActive: true // Mark active since OAuth email is verified
+                        isActive: true, // Mark active since OAuth email is verified
+                        ...newUserLevelData()
                     }
                 });
 
