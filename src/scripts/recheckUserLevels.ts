@@ -1,14 +1,15 @@
 // One-off re-check of every user's level after LEVEL_RULES changed
 // (Apprentice, vote power 1, for every account; Student at 500 received /
-// 25 promoted votes; Trained at 1000 / 75).
+// 25 promoted votes + 5 TALENTED badges; Trained at 1000 / 75 + 10 SUPREME).
 //
 // Levels are otherwise checked only when a user receives a vote, places in a
 // finalized contest or opens their progress, so without this run users who
 // already meet the new rules keep their old level until one of those happens.
 //
 // Uses levelService.evaluateAndUpdateUserLevel, so it never moves a user down.
-// It does set each user's vote power to their level's power, so users already
-// at Apprentice go from power 2 to 1.
+// It does set each user's vote power to their level's power (the level number:
+// Apprentice 1, Student 2 ... Pro 9), which lowers the power of users already
+// at a level (e.g. Student 4 -> 2, Pro 18 -> 9).
 // The level-up notification is sent only to users who reach Student or above;
 // the Apprentice every account now gets is not announced.
 //

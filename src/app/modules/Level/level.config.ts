@@ -32,23 +32,23 @@ export const LEVEL_RULES: LevelRule[] = [
     {
         order: 2,
         levelName: LevelName.STUDENT,
-        votePower: 4,
+        votePower: 2,
         receivedVotes: 500,
         promotedVotes: 25,
-        badges: [],
+        badges: [{ categories: [prizeTypes.TALENTED], required: 5 }],
     },
     {
         order: 3,
         levelName: LevelName.TRAINED,
-        votePower: 6,
+        votePower: 3,
         receivedVotes: 1000,
         promotedVotes: 75,
-        badges: [],
+        badges: [{ categories: [prizeTypes.SUPREME], required: 10 }],
     },
     {
         order: 4,
         levelName: LevelName.TALENTED,
-        votePower: 8,
+        votePower: 4,
         receivedVotes: 10000,
         promotedVotes: 1000,
         badges: [{ categories: [prizeTypes.SUPERIOR], required: 20 }],
@@ -56,7 +56,7 @@ export const LEVEL_RULES: LevelRule[] = [
     {
         order: 5,
         levelName: LevelName.CONTENDER,
-        votePower: 10,
+        votePower: 5,
         receivedVotes: 20000,
         promotedVotes: 1500,
         badges: [
@@ -66,7 +66,7 @@ export const LEVEL_RULES: LevelRule[] = [
     {
         order: 6,
         levelName: LevelName.VIRTUOSO,
-        votePower: 12,
+        votePower: 6,
         receivedVotes: 75000,
         promotedVotes: 2500,
         badges: [
@@ -77,7 +77,7 @@ export const LEVEL_RULES: LevelRule[] = [
     {
         order: 7,
         levelName: LevelName.LEADER,
-        votePower: 14,
+        votePower: 7,
         receivedVotes: 150000,
         promotedVotes: 7500,
         badges: [
@@ -89,7 +89,7 @@ export const LEVEL_RULES: LevelRule[] = [
     {
         order: 8,
         levelName: LevelName.AVANTGARDE,
-        votePower: 16,
+        votePower: 8,
         receivedVotes: 350000,
         promotedVotes: 10000,
         badges: [
@@ -102,7 +102,7 @@ export const LEVEL_RULES: LevelRule[] = [
     {
         order: 9,
         levelName: LevelName.PRO,
-        votePower: 18,
+        votePower: 9,
         receivedVotes: 750000,
         promotedVotes: 15000,
         badges: [
@@ -127,14 +127,12 @@ export const newUserLevelData = () => ({
     voting_power: STARTING_LEVEL.votePower,
 });
 
-// Badge categories counted for a user's level progress. AMATEUR, TALENTED and
-// SUPREME no longer gate a level but are still counted, so the badge totals
-// the progress endpoint returns keep the same keys.
+// Badge categories counted for a user's level progress. AMATEUR no longer
+// gates a level (Apprentice is given at sign-up) but is still counted, so the
+// badge totals the progress endpoint returns keep the same keys.
 export const LEVEL_BADGE_TYPES = Array.from(
     new Set<PrizeType>([
         prizeTypes.AMATEUR,
-        prizeTypes.TALENTED,
-        prizeTypes.SUPREME,
         ...LEVEL_RULES.flatMap(rule => rule.badges.flatMap(badge => badge.categories)),
     ])
 );
