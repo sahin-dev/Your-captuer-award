@@ -87,7 +87,7 @@ const applyBlockChange = async (userId: string, blocked: boolean) => {
 
   logger.info(
     { userId, blocked, contests: contestIds.length },
-    blocked ? "User blocked: removed from running contests" : "User unblocked: restored to running contests",
+    blocked ? "User blocked: excluded from running contests" : "User unblocked: restored to running contests",
   );
   return { contestsChanged: contestIds.length };
 };

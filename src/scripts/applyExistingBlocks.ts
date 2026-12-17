@@ -49,8 +49,8 @@ const main = async () => {
   }
 
   console.log(
-    `${apply ? "Removed" : "Would remove"} ${entries} entr${entries === 1 ? "y" : "ies"} ` +
-      `of ${usersWithEntries} blocked user(s) from running contests.`,
+    `${apply ? "Excluded" : "Would exclude"} ${entries} entr${entries === 1 ? "y" : "ies"} ` +
+      `of ${usersWithEntries} blocked user(s) from running contests (set to BLOCKED; nothing is deleted).`,
   );
 };
 

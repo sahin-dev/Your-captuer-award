@@ -256,7 +256,9 @@ const saveSubmission = (
     const participantId = participant.id
 
     if(submissionLimit !== null){
-        const existingUploadCount = await tx.contestPhoto.count({where:{contestId, participantId}})
+        // Same count as the SUBMISSION_LIMIT rule: a deleted entry leaves its
+        // slot behind without a photo, and that slot is not a submission.
+        const existingUploadCount = await tx.contestPhoto.count({where:{contestId, participantId, photoId:{not:null}}})
         if(existingUploadCount + selectedPhotoIds.length > submissionLimit){
             throw new ApiError(httpstatus.BAD_REQUEST, "Maximum upload limit exceeded")
         }

@@ -81,10 +81,18 @@ const potyPolicy: ContestTypePolicy = {
   // count regular-contest votes cast between its start and end dates.
   opensEntriesBeforeStart: true,
   requiresStripeEntry: hasEntryFee,
-  applyRuleOverrides: (rules) =>
-    rules.map((rule) => rule.key === "SUBMISSION_LIMIT"
-      ? { ...rule, value: POTY_SUBMISSION_LIMIT, enabled: true }
-      : rule),
+  // The limit is always POTY_SUBMISSION_LIMIT, also when the admin left the
+  // rule out: uploads fall back to the default limit (4) when a contest has no
+  // SUBMISSION_LIMIT rule, while maxUpload (what the website allows) is 8.
+  applyRuleOverrides: (rules) => [
+    ...rules.filter((rule) => rule.key !== "SUBMISSION_LIMIT"),
+    {
+      ...rules.find((rule) => rule.key === "SUBMISSION_LIMIT"),
+      key: "SUBMISSION_LIMIT",
+      value: POTY_SUBMISSION_LIMIT,
+      enabled: true,
+    },
+  ],
   getSubmissionLimit: () => POTY_SUBMISSION_LIMIT,
   resolveAwards: async () => [],
   resolveLevelAwards: () => [],
