@@ -346,5 +346,6 @@ export const levelService = {
   getReceivedVoteStats,
   getBadgeCounts,
   getEligibleLevel,
+  persistUserLevel,
   getLevelByLevelName,
 };

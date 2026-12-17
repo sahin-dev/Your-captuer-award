@@ -5,6 +5,7 @@ import { getVoteTotalsByUser } from "../Vote/voteWeight.service"
 import { userCache } from "../User/user.cache"
 import { authCache } from "../Auth/auth.cache"
 import { profileCache } from "../Profile/profile.cache"
+import { userBlockService } from "../User/userBlock.service"
 import { versionedCache } from "../../../shared/versionedCache"
 
 
@@ -363,7 +364,9 @@ const toggleBlockStatus = async (userId: string) => {
         authCache.invalidateAuthenticatedUser(userId),
         profileCache.invalidateUser(userId)
     ])
-    
+    // Hides the account and takes it out of running contests (or restores it).
+    await userBlockService.applyBlockChange(userId, updatedUser.isBlocked)
+
     return updatedUser
 }
 

@@ -13,7 +13,7 @@ import { authCache } from "../modules/Auth/auth.cache";
 // Controllers only read req.user.id; load anything else they need separately.
 const loadRequestUser = (id: string) =>
   authCache.getRequestUser(id, () =>
-    prisma.user.findUnique({ where: { id }, select: { id: true, role: true, isDeleted: true } })
+    prisma.user.findUnique({ where: { id }, select: { id: true, role: true, isDeleted: true, isBlocked: true } })
   );
 
 
@@ -49,9 +49,9 @@ const auth = (...roles: string[]) => {
         throw new ApiError(httpStatus.NOT_FOUND, "User not found!");
       }
 
-      // if (user.status === "BLOCKED") {
-      //   throw new ApiError(httpStatus.FORBIDDEN, "Your account is blocked!");
-      // }
+      if (user.isBlocked) {
+        throw new ApiError(httpStatus.FORBIDDEN, "Your account is blocked!");
+      }
       // if (user.deleted){
       //   throw new ApiError(httpStatus.BAD_REQUEST, "account is deleted")
       // }
@@ -98,7 +98,8 @@ export const optionalAuth = () => {
 
       const user = await loadRequestUser(id);
 
-      if (!user || user.isDeleted) {
+      // A blocked account browses public pages as a visitor.
+      if (!user || user.isDeleted || user.isBlocked) {
         return next();
       }
 

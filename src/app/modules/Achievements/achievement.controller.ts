@@ -3,6 +3,7 @@ import {Request, Response} from 'express'
 import { achievementService } from "./achievement.service"
 import httpStatus from 'http-status'
 import sendResponse from "../../../shared/ApiResponse"
+import { assertUserVisible } from "../User/userVisibility"
 
 const getAchievementsByContest = catchAsync(async (req:Request, res:Response)=>{
 
@@ -24,6 +25,7 @@ const getAchievementByUser  = catchAsync(async (req:Request, res:Response)=>{
 
     const {userId} = req.params
     const { page, limit } = req.query;
+    await assertUserVisible(userId, req.user)
  
     const result = await achievementService.getContestAchievementsByUser(userId, undefined, page ? Number(page) : undefined, limit ? Number(limit) : undefined)
 
@@ -66,6 +68,7 @@ const getMyProfileAchievements = catchAsync(async (req:Request, res:Response) =>
 
 const getUserProfileAchievements = catchAsync(async (req:Request, res:Response) => {
     const {userId} = req.params
+    await assertUserVisible(userId, req.user)
     const result = await achievementService.getProfileAchievements(userId)
 
     sendResponse(res, {

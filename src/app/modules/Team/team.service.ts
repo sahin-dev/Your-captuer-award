@@ -5,6 +5,7 @@ import { fileUploader } from "../../../helpers/fileUploader";
 import { toFileKey } from "../../../helpers/fileUrl";
 import { ITeam } from "./team.interface";
 import {
+  ContestParticipantStatus,
   ContestStatus,
   HistoryResult,
   JoinRequestStatus,
@@ -57,20 +58,21 @@ const findTeamUsers = async (userIds: string[]) => {
   const uniqueIds = Array.from(new Set(userIds));
   if (!uniqueIds.length) return new Map();
 
-  const [users, deletedUsers] = await Promise.all([
+  // Deleted and blocked accounts are left out of every roster.
+  const [users, hiddenUsers] = await Promise.all([
     prisma.user.findMany({
       where: { id: { in: uniqueIds } },
       select: TEAM_USER_SELECT,
     }),
     prisma.user.findMany({
-      where: { id: { in: uniqueIds }, isDeleted: true },
+      where: { id: { in: uniqueIds }, OR: [{ isDeleted: true }, { isBlocked: true }] },
       select: { id: true },
     }),
   ]);
-  const deletedUserIds = new Set(deletedUsers.map((user) => user.id));
+  const hiddenUserIds = new Set(hiddenUsers.map((user) => user.id));
 
   return new Map(
-    users.filter((user) => !deletedUserIds.has(user.id)).map((user) => [user.id, user]),
+    users.filter((user) => !hiddenUserIds.has(user.id)).map((user) => [user.id, user]),
   );
 };
 
@@ -1141,6 +1143,8 @@ const getEligibleContestMembers = async (teamId: string, contestId: string) => {
     where: {
       contestId,
       userId: { in: members.map((member) => member.memberId) },
+      // A blocked member's entries do not count for the team.
+      status: ContestParticipantStatus.ACTIVE,
     },
     select: { id: true, userId: true },
   });

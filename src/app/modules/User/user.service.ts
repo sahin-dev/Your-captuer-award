@@ -18,6 +18,7 @@ import { userCache } from "./user.cache"
 import { authCache } from "../Auth/auth.cache"
 import { profileCache } from "../Profile/profile.cache"
 import { buildUserListWhere } from "./userFilters"
+import { getBlockedUserIds } from "./userVisibility"
 
 const invalidateUserReadModels = async (userId:string) => {
     await Promise.all([
@@ -375,7 +376,9 @@ const searchUserByUserName = async (queryString:string, page:number = 1, limit:n
             {OR:[{username:{contains:queryString, mode:'insensitive'}}, {fullName:{contains:queryString, mode:'insensitive'}}]},
             currentUserId ? {id:{not:currentUserId}} : {},
             {role:UserRole.USER},
-            {joinedTeam:{is:null}}
+            {joinedTeam:{is:null}},
+            // Blocked accounts are hidden from other users.
+            {id:{notIn:await getBlockedUserIds()}}
         ]
     }
 

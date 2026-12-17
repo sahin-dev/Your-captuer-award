@@ -10,6 +10,7 @@ import { paginationHelper } from "../../../helpers/paginationHelper"
 import { describeUploadedImage, UploadedImageMetadata } from "../../../helpers/imageMetadata"
 import { dedupeLabels } from "../../../shared/labels"
 import { profileCache } from "./profile.cache"
+import { getBlockedUserIds } from "../User/userVisibility"
 
 const fetchUserUploads = async (targetUserId:string, pagination:{page?:number, limit?:number}, viewerId?:string)=>{
     const {page, limit, skip} = paginationHelper.calculatePagination({
@@ -329,7 +330,8 @@ const getUserPhotoDetails = async (userId:string, photoId:string, viewerId?:stri
     }
 
     const votes = await voteService.getUserPhotoVoteCount(photo.id)
-    const comments = await prisma.comment.findMany({where:{photoId}})
+    // Comments by blocked accounts are hidden.
+    const comments = await prisma.comment.findMany({where:{photoId, providerId:{notIn:await getBlockedUserIds()}}})
     const achievememnts = await achievementService.getPhotoAchievements(photoId)
     const isLiked = viewerId ? (await prisma.like.findFirst({where:{providerId:viewerId, photoId}})) != null : false
 
@@ -352,7 +354,8 @@ const getPublicPhotoDetails = async (targetUserId:string, photoId:string, viewer
     }
 
     const votes = await voteService.getUserPhotoVoteCount(photo.id)
-    const comments = await prisma.comment.findMany({where:{photoId}})
+    // Comments by blocked accounts are hidden.
+    const comments = await prisma.comment.findMany({where:{photoId, providerId:{notIn:await getBlockedUserIds()}}})
     const achievememnts = await achievementService.getPhotoAchievements(photoId)
     const isLiked = viewerId ? (await prisma.like.findFirst({where:{providerId:viewerId, photoId}})) != null : false
     const isFollowed = await isFollowedByViewer(photo.userId, viewerId)

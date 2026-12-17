@@ -2,6 +2,7 @@ import ApiError from '../../../errors/ApiError';
 import prisma from '../../../shared/prisma';
 import httpStatus from 'http-status'
 import { paginationHelper } from '../../../helpers/paginationHelper';
+import { getBlockedUserIds } from '../User/userVisibility';
 import {
     notifyCommentReceived,
     notifyCommentReplyReceived,
@@ -75,16 +76,18 @@ export const handlePostComment = async (providerId: string,  text: string,photoI
 export const handleGetUserComments = async (photoId: string, page: number = 1, limit: number = 10) => {
     const { skip, limit: paginationLimit } = paginationHelper.calculatePagination({ page, limit });
 
+    // Comments and replies by blocked accounts are hidden.
+    const visibleAuthor = { providerId: { notIn: await getBlockedUserIds() } };
     const comments = await prisma.comment.findMany({
-        where: { photoId },
+        where: { photoId, ...visibleAuthor },
         skip,
         take: paginationLimit,
         include: { provider: {select:{avatar:true, fullName:true, firstName:true, lastName:true}} ,commentReplies:
-    {include:{commentReplies:{include:{provider:{select:{avatar:true, firstName:true,lastName:true, fullName:true}}}}, provider:{select:{avatar:true, fullName:true, firstName:true, lastName:true}}},}},
+    {where: visibleAuthor, include:{commentReplies:{where: visibleAuthor, include:{provider:{select:{avatar:true, firstName:true,lastName:true, fullName:true}}}}, provider:{select:{avatar:true, fullName:true, firstName:true, lastName:true}}},}},
         orderBy:[{createdAt:"desc"}, {id:"desc"}]
     });
     
-    const total = await prisma.comment.count({where: { photoId }});
+    const total = await prisma.comment.count({where: { photoId, ...visibleAuthor }});
     const meta = paginationHelper.getPaginationMetaData(page, paginationLimit, total);
 
     return { data: comments, meta };

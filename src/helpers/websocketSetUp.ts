@@ -98,9 +98,13 @@ export function setupWebSocket(server: HTTPServer) {
         const { id } = user;
 
         // A token outlives a deleted account, so check the account still exists.
-        const account = await prisma.user.findUnique({ where: { id }, select: { isDeleted: true } });
+        const account = await prisma.user.findUnique({ where: { id }, select: { isDeleted: true, isBlocked: true } });
         if (!account || account.isDeleted) {
           callback({ success: false, message: "User not found" });
+          return;
+        }
+        if (account.isBlocked) {
+          callback({ success: false, message: "Your account is blocked!" });
           return;
         }
 

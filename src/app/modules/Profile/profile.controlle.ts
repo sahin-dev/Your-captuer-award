@@ -3,6 +3,7 @@ import { handleGetUserPublicUploads, handleGetUserUploads, profileService } from
 import sendResponse from '../../../shared/ApiResponse'
 import httpStatus from 'http-status'
 import catchAsync from '../../../shared/catchAsync'
+import { assertUserVisible } from '../User/userVisibility'
 
 
 export const getMyUploads = catchAsync(async (req: Request, res: Response) => {
@@ -26,6 +27,7 @@ export const getMyUploads = catchAsync(async (req: Request, res: Response) => {
 
 export const getUserPhotos = catchAsync(async (req: Request, res: Response) => {
     const targetUserId = req.params.id
+    await assertUserVisible(targetUserId, req.user)
     const viewerId = req.user?.id
     const { page, limit } = req.query as { page?: string; limit?: string }
 
@@ -89,6 +91,7 @@ const getUserStates = async (req: Request, res: Response) => {
 
 const getUserPublicStates = catchAsync(async (req:Request, res:Response) => {
     const userId = req.params.id
+    await assertUserVisible(userId, req.user)
     const states = await profileService.getStates(userId)
 
     sendResponse(res, {
@@ -160,6 +163,7 @@ const updatePhotoCategories = catchAsync(async (req: Request, res: Response) => 
 // GET /profile/users/:id/profile — public user profile with isFollowed
 const getUserPublicProfile = catchAsync(async (req: Request, res: Response) => {
     const targetUserId = req.params.id
+    await assertUserVisible(targetUserId, req.user)
     const viewerId = req.user?.id
 
     const result = await profileService.getUserProfileDetails(targetUserId, viewerId)
@@ -175,6 +179,7 @@ const getUserPublicProfile = catchAsync(async (req: Request, res: Response) => {
 // GET /profile/users/:id/photos/:photoId — public photo detail with isLiked + isFollowed + comments
 const getPublicPhotoDetails = catchAsync(async (req: Request, res: Response) => {
     const { id: targetUserId, photoId } = req.params
+    await assertUserVisible(targetUserId, req.user)
     const viewerId = req.user?.id
 
     const result = await profileService.getPublicPhotoDetails(targetUserId, photoId, viewerId)

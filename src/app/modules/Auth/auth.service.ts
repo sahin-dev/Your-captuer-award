@@ -87,6 +87,9 @@ export const handleSignIn = async(body:UserSignInData)=>{
     }
 
     if (await bcrypt.compare(body.password, user.password!)){
+        if (user.isBlocked){
+            throw new ApiError(httpstatus.FORBIDDEN, "Your account is blocked!")
+        }
         if (!(config.jwt.jwt_secret && config.jwt.expires_in)){
             throw new Error("Jwt tokens are not valid")
         }

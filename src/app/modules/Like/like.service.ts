@@ -3,6 +3,7 @@ import globalEventHandler from "../../event/eventEmitter";
 import Events from "../../event/events.constant";
 import { paginationHelper } from "../../../helpers/paginationHelper";
 import { profileCache } from "../Profile/profile.cache";
+import { getBlockedUserIds } from "../User/userVisibility";
 
 const invalidateLikeReadModels = async (userId:string, photoId:string) => {
     const photo = await prisma.userPhoto.findUnique({where:{id:photoId}, select:{userId:true}})
@@ -116,11 +117,16 @@ export const handleGetLikedPhotos = async (userId:string, page: number = 1, limi
         "liked-photos",
         {page, limit:paginationLimit},
         async () => {
+            // Photos of blocked accounts are left out. Blocking clears the
+            // cached pages of everyone who liked them (userBlock.service).
+            const blockedUserIds = await getBlockedUserIds()
+            const where = {
+                providerId:userId,
+                ...(blockedUserIds.length > 0 && {NOT:{photo:{is:{userId:{in:blockedUserIds}}}}})
+            }
             const [likes, total] = await Promise.all([
                 prisma.like.findMany({
-                    where:{
-                        providerId:userId
-                    },
+                    where,
                     skip,
                     take: paginationLimit,
                     include:{
@@ -128,7 +134,7 @@ export const handleGetLikedPhotos = async (userId:string, page: number = 1, limi
                     },
                     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }]
                 }),
-                prisma.like.count({where:{providerId:userId}})
+                prisma.like.count({where})
             ])
             return {likes, total}
         }

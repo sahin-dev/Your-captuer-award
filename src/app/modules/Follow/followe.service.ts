@@ -5,6 +5,13 @@ import globalEventHandler from '../../event/eventEmitter';
 import Events from '../../event/events.constant';
 import { paginationHelper } from '../../../helpers/paginationHelper';
 import { profileCache } from '../Profile/profile.cache';
+import { assertUserVisible, getBlockedUserIds } from '../User/userVisibility';
+
+// Blocked accounts are left out of follower/following lists and counts, and
+// cannot be newly followed. Blocking clears the cached lists of everyone
+// connected to the account (userBlock.service).
+const visibleFollower = async () => ({ followerId: { notIn: await getBlockedUserIds() } });
+const visibleFollowing = async () => ({ followingId: { notIn: await getBlockedUserIds() } });
 
 
 export const handleFollowUnfollow = async (followerId:string, followingId:string) => {
@@ -14,6 +21,7 @@ export const handleFollowUnfollow = async (followerId:string, followingId:string
     if (existingFollow){
         return handleUnfollowUser(existingFollow.id)
     }
+    await assertUserVisible(followingId, { id: followerId })
     return handleFollowUser(followerId, followingId)
 }
 
@@ -54,7 +62,7 @@ export const getFollowerCount = async (userId:string) => {
         userId,
         "follower-count",
         {},
-        () => prisma.follow.count({where:{followingId:userId}})
+        async () => prisma.follow.count({where:{followingId:userId, ...await visibleFollower()}})
     )
 
     return count
@@ -65,7 +73,7 @@ export const getFollowingCount = async (userId:string)=>{
         userId,
         "following-count",
         {},
-        () => prisma.follow.count({where:{followerId:userId}})
+        async () => prisma.follow.count({where:{followerId:userId, ...await visibleFollowing()}})
     )
     return count
 }
@@ -79,15 +87,16 @@ export const handleGetMyFollowers = async (userId:string, page: number = 1, limi
         "followers",
         {page, limit:paginationLimit},
         async () => {
+            const where = {followingId:userId, ...await visibleFollower()}
             const [followers, total] = await Promise.all([
                 prisma.follow.findMany({
-                    where:{followingId:userId}, 
+                    where, 
                     skip,
                     take: paginationLimit,
                     include:{follower:{select:{id:true, avatar:true, fullName:true, firstName:true, lastName:true}}},
                     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }]
                 }),
-                prisma.follow.count({where:{followingId:userId}})
+                prisma.follow.count({where})
             ])
             return {followers, total}
         }
@@ -117,15 +126,16 @@ export const handleGetMyFollowings = async (userId:string, page: number = 1, lim
         "followings",
         {page, limit:paginationLimit},
         async () => {
+            const where = {followerId:userId, ...await visibleFollowing()}
             const [followings, total] = await Promise.all([
                 prisma.follow.findMany({
-                    where:{followerId:userId}, 
+                    where, 
                     skip,
                     take: paginationLimit,
                     include:{following:{select:{id:true, avatar:true, fullName:true, firstName:true, lastName:true}}},
                     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }]
                 }),
-                prisma.follow.count({where:{followerId:userId}})
+                prisma.follow.count({where})
             ])
             return {followings, total}
         }
@@ -137,6 +147,7 @@ export const handleGetMyFollowings = async (userId:string, page: number = 1, lim
 }
 
 export const handleGetOtherUserFollowers = async (myId: string, targetUserId: string, page: number = 1, limit: number = 10) => {
+    await assertUserVisible(targetUserId, { id: myId });
     const { skip, limit: paginationLimit } = paginationHelper.calculatePagination({ page, limit });
 
     const {followers, total} = await profileCache.getUserData(
@@ -144,15 +155,16 @@ export const handleGetOtherUserFollowers = async (myId: string, targetUserId: st
         "followers",
         {page, limit:paginationLimit},
         async () => {
+            const where = { followingId: targetUserId, ...await visibleFollower() };
             const [followers, total] = await Promise.all([
                 prisma.follow.findMany({
-                    where: { followingId: targetUserId },
+                    where,
                     skip,
                     take: paginationLimit,
                     include: { follower: { select: { id: true, avatar: true, fullName: true, firstName: true, lastName: true } } },
                     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }]
                 }),
-                prisma.follow.count({ where: { followingId: targetUserId } })
+                prisma.follow.count({ where })
             ])
             return {followers, total}
         }
@@ -180,6 +192,7 @@ export const handleGetOtherUserFollowers = async (myId: string, targetUserId: st
 };
 
 export const handleGetOtherUserFollowings = async (myId: string, targetUserId: string, page: number = 1, limit: number = 10) => {
+    await assertUserVisible(targetUserId, { id: myId });
     const { skip, limit: paginationLimit } = paginationHelper.calculatePagination({ page, limit });
 
     const {followings, total} = await profileCache.getUserData(
@@ -187,15 +200,16 @@ export const handleGetOtherUserFollowings = async (myId: string, targetUserId: s
         "followings",
         {page, limit:paginationLimit},
         async () => {
+            const where = { followerId: targetUserId, ...await visibleFollowing() };
             const [followings, total] = await Promise.all([
                 prisma.follow.findMany({
-                    where: { followerId: targetUserId },
+                    where,
                     skip,
                     take: paginationLimit,
                     include: { following: { select: { id: true, avatar: true, fullName: true, firstName: true, lastName: true } } },
                     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }]
                 }),
-                prisma.follow.count({ where: { followerId: targetUserId } })
+                prisma.follow.count({ where })
             ])
             return {followings, total}
         }

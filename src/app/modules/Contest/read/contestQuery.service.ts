@@ -1,7 +1,7 @@
 import httpstatus from "http-status";
 import ApiError from "../../../../errors/ApiError";
 import { paginationHelper } from "../../../../helpers/paginationHelper";
-import { AchievementKind, ContestStatus, Prisma } from "../../../../prismaClient";
+import { AchievementKind, ContestParticipantStatus, ContestStatus, Prisma } from "../../../../prismaClient";
 import prisma from "../../../../shared/prisma";
 import { achievementService } from "../../Achievements/achievement.service";
 import { photographyOfTheYearRankingService } from "../../PhotographyOfTheYear/photographyOfTheYearRanking.service";
@@ -676,7 +676,8 @@ const getContestUploads = async (userId:string,contestId:string)=>{
         select:{contestPhotoId:true}
     })
     const contestUploads = await prisma.contestPhoto.findMany({
-        where:{contestId, id:{notIn:voterVotes.map(vote => vote.contestPhotoId)}},
+        // Entries of blocked accounts (participant BLOCKED) are not shown.
+        where:{contestId, id:{notIn:voterVotes.map(vote => vote.contestPhotoId)}, participant:{status:ContestParticipantStatus.ACTIVE}},
         orderBy:[{createdAt:"asc"}, {id:"asc"}],
         include:{photo:{select:{id:true, url:true}}}
     })

@@ -1,6 +1,7 @@
 import ApiError from "../../../errors/ApiError";
 import { paginationHelper } from "../../../helpers/paginationHelper";
-import { AchievementKind, AwardTarget, AwardType, PrizeType } from "../../../prismaClient";
+import { AchievementKind, AwardTarget, AwardType, Prisma, PrizeType } from "../../../prismaClient";
+import { getBlockedUserIds } from "../User/userVisibility";
 import prisma from "../../../shared/prisma";
 import logger from "../../../shared/logger";
 import httpStatus from 'http-status'
@@ -399,7 +400,12 @@ const getUserPhotoAchievements = async (userId:string, photoId:string) => {
 
 const getAllPhotosAchievements = async (page = 1, limit = 20) => {
     const {page:safePage, limit:safeLimit, skip} = paginationHelper.calculatePagination({page, limit})
-    const where = {photoId:{not:null}}
+    // Award photos of blocked accounts are left out of the public showcase.
+    const blockedUserIds = await getBlockedUserIds()
+    const where:Prisma.ContestAchievementWhereInput = {
+        photoId:{not:null},
+        ...(blockedUserIds.length > 0 && {NOT:{participant:{is:{userId:{in:blockedUserIds}}}}})
+    }
     const [records, total] = await Promise.all([
         prisma.contestAchievement.findMany({
             where,
